@@ -1,0 +1,151 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  phone         String    @unique
+  email         String?   @unique
+  password      String
+  role          String
+  
+  companyName   String?
+  contactName   String?
+  jobTitle      String?
+  address       String?
+  intro         String?
+  
+  licenseImg    String?
+  isVerified    Boolean   @default(false)
+  
+  bankName      String?
+  bankAccount   String?
+  
+  points        Int       @default(0)
+  rating        Float     @default(5.0)
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  demands       Demand[]
+  supplies      Supply[]
+  
+  buyerContracts  Contract[] @relation("BuyerContracts")
+  sellerContracts Contract[] @relation("SellerContracts")
+
+  pointsTransactions PointsTransaction[]
+}
+
+model Demand {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  
+  productType   String
+  productName   String
+  
+  quantity      Float
+  price         Float
+  priceMode     String      @default("FIXED")
+  basis         Float?
+
+  deliveryLocation String
+  deliveryDateStart DateTime?
+  deliveryDateEnd   DateTime?
+  
+  invoiceType   String?
+  deliveryMethod String?
+  
+  specs         String
+  
+  validUntil    DateTime
+  isActive      Boolean     @default(true)
+  
+  remark        String?
+  
+  contracts     Contract[]
+  
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Supply {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  
+  productType   String
+  productName   String
+  
+  quantity      Float
+  
+  priceMode     String      @default("FIXED")
+  price         Float?
+  basis         Float?
+  
+  originLocation String
+
+  deliveryDateStart DateTime?
+  deliveryDateEnd   DateTime?
+  
+  invoiceType   String?
+  deliveryMethod String?
+  
+  specs         String
+  
+  validUntil    DateTime
+  isActive      Boolean     @default(true)
+  
+  contracts     Contract[]
+  
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Contract {
+  id            String          @id @default(cuid())
+  contractNo    String          @unique
+  
+  buyerId       String
+  buyer         User            @relation("BuyerContracts", fields: [buyerId], references: [id])
+  
+  sellerId      String
+  seller        User            @relation("SellerContracts", fields: [sellerId], references: [id])
+  
+  supplyId      String?
+  supply        Supply?         @relation(fields: [supplyId], references: [id])
+
+  demandId      String?
+  demand        Demand?         @relation(fields: [demandId], references: [id])
+  
+  productName   String
+  quantity      Float
+  price         Float
+  totalAmount   Float
+  
+  status        String          @default("PENDING")
+  
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model PointsTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String   // RECHARGE, TRANSFER_IN, TRANSFER_OUT, REDEEM, BONUS
+  amount      Int      // Change in points
+  currencyAmt Float?   // Associated currency amount (e.g. CNY cost or redeemed value)
+  description String?
+  targetUserId String? // If transfer, who is the other party
+  status      String   @default("COMPLETED") // PENDING, COMPLETED, FAILED
+  createdAt   DateTime @default(now())
+}
